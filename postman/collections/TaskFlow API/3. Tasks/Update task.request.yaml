@@ -1,0 +1,17 @@
+$kind: http-request
+url: "{{baseUrl}}/api/tasks/{{taskId}}"
+method: PATCH
+body:
+  type: text
+  content: |-
+    {
+      "title": "Submit the assignment",
+      "isCompleted": true
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Status is 200', () => pm.response.to.have.status(200));
+      pm.test('Is completed', () => pm.expect(pm.response.json().isCompleted).to.equal(true));
+    language: text/javascript
+order: 4000

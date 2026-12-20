@@ -1,0 +1,468 @@
+{
+  "info": {
+    "name": "TaskFlow API",
+    "description": "Run the folders in order. Collection scripts store the JWT from each login and send it as a Bearer token with every request. Register creates a new test account each time.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:4000" },
+    { "key": "email", "value": "" },
+    { "key": "password", "value": "postman-test-1" },
+    { "key": "token", "value": "" },
+    { "key": "taskId", "value": "" },
+    { "key": "projectId", "value": "" }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "pm.request.headers.upsert({ key: 'Content-Type', value: 'application/json' });",
+          "pm.request.headers.upsert({ key: 'Authorization', value: `Bearer ${pm.collectionVariables.get('token')}` });"
+        ]
+      }
+    },
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Registering, logging in and changing the password return a new token.",
+          "if ((pm.response.headers.get('Content-Type') || '').includes('json')) {",
+          "  const { token } = pm.response.json();",
+          "  if (token) pm.collectionVariables.set('token', token);",
+          "}"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "0. Register",
+      "item": [
+        {
+          "name": "Register",
+          "event": [
+            { "listen": "prerequest", "script": { "exec": ["pm.collectionVariables.set('email', `postman-${Date.now()}@example.com`);"] } },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 201', () => pm.response.to.have.status(201));",
+                  "pm.test('No password data is returned', () => pm.expect(pm.response.text()).not.to.match(/hash/i));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auth/register",
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Postman Tester\",\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\",\n  \"confirmPassword\": \"{{password}}\"\n}" }
+          }
+        },
+        {
+          "name": "Register the same email (409)",
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('Status is 409', () => pm.response.to.have.status(409));"] } }],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auth/register",
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Postman Tester\",\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\",\n  \"confirmPassword\": \"{{password}}\"\n}" }
+          }
+        },
+        {
+          "name": "Log out",
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('Status is 204', () => pm.response.to.have.status(204));", "pm.collectionVariables.set('token', '');"] } }],
+          "request": { "method": "POST", "url": "{{baseUrl}}/api/auth/logout" }
+        }
+      ]
+    },
+    {
+      "name": "1. Log in",
+      "description": "Run this folder first when you send single requests. It uses the email saved by Register.",
+      "item": [
+        {
+          "name": "Log in with a wrong password (401)",
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('Status is 401', () => pm.response.to.have.status(401));"] } }],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"wrong-password\"\n}" }
+          }
+        },
+        {
+          "name": "Log in",
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('Status is 200', () => pm.response.to.have.status(200));"] } }],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}" }
+          }
+        },
+        {
+          "name": "Current user",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Is the logged-in user', () => pm.expect(pm.response.json().user.email).to.equal(pm.collectionVariables.get('email')));"
+                ]
+              }
+            }
+          ],
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/auth/me" }
+        }
+      ]
+    },
+    {
+      "name": "2. Projects",
+      "item": [
+        {
+          "name": "Create project",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('projectId', pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/projects",
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"University\",\n  \"color\": \"#4f6bed\"\n}" }
+          }
+        },
+        {
+          "name": "List projects",
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('Status is 200', () => pm.response.to.have.status(200));"] } }],
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/projects" }
+        },
+        {
+          "name": "Update project",
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('Status is 200', () => pm.response.to.have.status(200));"] } }],
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/api/projects/{{projectId}}",
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Semester 1\",\n  \"color\": \"#d9480f\"\n}" }
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Tasks",
+      "item": [
+        {
+          "name": "Create task",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 201', () => pm.response.to.have.status(201));",
+                  "const task = pm.response.json();",
+                  "pm.collectionVariables.set('taskId', task.id);",
+                  "pm.test('Starts unfinished with the same due date', () => {",
+                  "  pm.expect(task.isCompleted).to.equal(false);",
+                  "  pm.expect(task.dueDate).to.equal('2030-01-15');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/tasks",
+            "body": { "mode": "raw", "raw": "{\n  \"title\": \"Finish the assignment\",\n  \"description\": \"API and user interface\",\n  \"dueDate\": \"2030-01-15\",\n  \"priority\": 1,\n  \"tags\": [\"school\"],\n  \"projectId\": \"{{projectId}}\",\n  \"checklist\": [{ \"text\": \"Write tests\" }, { \"text\": \"Record demo\" }]\n}" }
+          }
+        },
+        {
+          "name": "List tasks",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Contains the new task', () => pm.expect(pm.response.json().tasks.map((task) => task.id)).to.include(pm.collectionVariables.get('taskId')));"
+                ]
+              }
+            }
+          ],
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/tasks" }
+        },
+        {
+          "name": "Get task",
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('Status is 200', () => pm.response.to.have.status(200));"] } }],
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/tasks/{{taskId}}" }
+        },
+        {
+          "name": "Update task",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Is completed', () => pm.expect(pm.response.json().isCompleted).to.equal(true));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/api/tasks/{{taskId}}",
+            "body": { "mode": "raw", "raw": "{\n  \"title\": \"Submit the assignment\",\n  \"isCompleted\": true\n}" }
+          }
+        },
+        {
+          "name": "Filter completed tasks",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "const { tasks } = pm.response.json();",
+                  "pm.test('Contains only the completed task', () => {",
+                  "  pm.expect(tasks).to.have.lengthOf(1);",
+                  "  pm.expect(tasks[0].isCompleted).to.equal(true);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/tasks?completed=true" }
+        },
+        {
+          "name": "Filter pending tasks",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "const { tasks, counts } = pm.response.json();",
+                  "pm.test('No pending tasks, but the counters still include the completed one', () => {",
+                  "  pm.expect(tasks).to.have.lengthOf(0);",
+                  "  pm.expect(counts).to.eql({ total: 1, pending: 0, completed: 1 });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/tasks?completed=false" }
+        },
+        {
+          "name": "Bulk reopen",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('One task changed', () => pm.expect(pm.response.json().affected).to.equal(1));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/tasks/bulk",
+            "body": { "mode": "raw", "raw": "{\n  \"action\": \"reopen\",\n  \"ids\": [\"{{taskId}}\"]\n}" }
+          }
+        },
+        {
+          "name": "Upcoming view with search and sorting",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Contains the reopened task', () => pm.expect(pm.response.json().tasks).to.have.lengthOf(1));"
+                ]
+              }
+            }
+          ],
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/tasks?view=upcoming&today=2030-01-01&q=assignment&sort=dueDate" }
+        }
+      ]
+    },
+    {
+      "name": "4. Validation examples",
+      "item": [
+        {
+          "name": "Whitespace-only title (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Names the field', () => pm.expect(pm.response.json().error.fields).to.have.property('title'));"
+                ]
+              }
+            }
+          ],
+          "request": { "method": "POST", "url": "{{baseUrl}}/api/tasks", "body": { "mode": "raw", "raw": "{ \"title\": \"   \" }" } }
+        },
+        {
+          "name": "Empty update (400)",
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('Status is 400', () => pm.response.to.have.status(400));"] } }],
+          "request": { "method": "PATCH", "url": "{{baseUrl}}/api/tasks/{{taskId}}", "body": { "mode": "raw", "raw": "{}" } }
+        },
+        {
+          "name": "Completion is not a boolean (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Names the field', () => pm.expect(pm.response.json().error.fields).to.have.property('isCompleted'));"
+                ]
+              }
+            }
+          ],
+          "request": { "method": "PATCH", "url": "{{baseUrl}}/api/tasks/{{taskId}}", "body": { "mode": "raw", "raw": "{ \"isCompleted\": \"yes\" }" } }
+        },
+        {
+          "name": "Impossible date (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Names the field', () => pm.expect(pm.response.json().error.fields).to.have.property('dueDate'));"
+                ]
+              }
+            }
+          ],
+          "request": { "method": "POST", "url": "{{baseUrl}}/api/tasks", "body": { "mode": "raw", "raw": "{ \"title\": \"Bad date\", \"dueDate\": \"2030-02-30\" }" } }
+        },
+        {
+          "name": "Unknown project (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Names the field', () => pm.expect(pm.response.json().error.fields).to.have.property('projectId'));"
+                ]
+              }
+            }
+          ],
+          "request": { "method": "POST", "url": "{{baseUrl}}/api/tasks", "body": { "mode": "raw", "raw": "{ \"title\": \"Bad project\", \"projectId\": \"aaaaaaaaaaaaaaaaaaaaaaaa\" }" } }
+        },
+        {
+          "name": "Invalid filter (400)",
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('Status is 400', () => pm.response.to.have.status(400));"] } }],
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/tasks?completed=maybe" }
+        },
+        {
+          "name": "Invalid ID (400)",
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('Status is 400', () => pm.response.to.have.status(400));"] } }],
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/tasks/123" }
+        },
+        {
+          "name": "Missing task (404)",
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('Status is 404', () => pm.response.to.have.status(404));"] } }],
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/tasks/aaaaaaaaaaaaaaaaaaaaaaaa" }
+        }
+      ]
+    },
+    {
+      "name": "5. Profile",
+      "item": [
+        {
+          "name": "Update profile",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Returns the changes', () => pm.expect(pm.response.json().user).to.include({ name: 'Renamed Tester', theme: 'dark' }));"
+                ]
+              }
+            }
+          ],
+          "request": { "method": "PATCH", "url": "{{baseUrl}}/api/auth/me", "body": { "mode": "raw", "raw": "{\n  \"name\": \"Renamed Tester\",\n  \"theme\": \"dark\"\n}" } }
+        },
+        {
+          "name": "Change email without password (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Names the field', () => pm.expect(pm.response.json().error.fields).to.have.property('currentPassword'));"
+                ]
+              }
+            }
+          ],
+          "request": { "method": "PATCH", "url": "{{baseUrl}}/api/auth/me", "body": { "mode": "raw", "raw": "{ \"email\": \"other@example.com\" }" } }
+        },
+        {
+          "name": "Change password",
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('Status is 200', () => pm.response.to.have.status(200));"] } }],
+          "request": {
+            "description": "Sets the same password again, so the log in folder keeps working.",
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auth/password",
+            "body": { "mode": "raw", "raw": "{\n  \"currentPassword\": \"{{password}}\",\n  \"password\": \"{{password}}\",\n  \"confirmPassword\": \"{{password}}\"\n}" }
+          }
+        }
+      ]
+    },
+    {
+      "name": "6. Clean up",
+      "item": [
+        {
+          "name": "Delete task",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 204', () => pm.response.to.have.status(204));",
+                  "pm.test('Body is empty', () => pm.expect(pm.response.text()).to.equal(''));"
+                ]
+              }
+            }
+          ],
+          "request": { "method": "DELETE", "url": "{{baseUrl}}/api/tasks/{{taskId}}" }
+        },
+        {
+          "name": "Deleted task is gone (404)",
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('Status is 404', () => pm.response.to.have.status(404));"] } }],
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/tasks/{{taskId}}" }
+        },
+        {
+          "name": "Delete project",
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('Status is 204', () => pm.response.to.have.status(204));"] } }],
+          "request": { "method": "DELETE", "url": "{{baseUrl}}/api/projects/{{projectId}}" }
+        },
+        {
+          "name": "Log out",
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('Status is 204', () => pm.response.to.have.status(204));", "pm.collectionVariables.set('token', '');"] } }],
+          "request": { "method": "POST", "url": "{{baseUrl}}/api/auth/logout" }
+        },
+        {
+          "name": "Tasks after logout (401)",
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('Status is 401', () => pm.response.to.have.status(401));"] } }],
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/tasks" }
+        }
+      ]
+    }
+  ]
+}

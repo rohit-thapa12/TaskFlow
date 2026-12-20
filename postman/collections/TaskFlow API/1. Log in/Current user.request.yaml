@@ -1,0 +1,10 @@
+$kind: http-request
+url: "{{baseUrl}}/api/auth/me"
+method: GET
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Status is 200', () => pm.response.to.have.status(200));
+      pm.test('Is the logged-in user', () => pm.expect(pm.response.json().user.email).to.equal(pm.collectionVariables.get('email')));
+    language: text/javascript
+order: 4000

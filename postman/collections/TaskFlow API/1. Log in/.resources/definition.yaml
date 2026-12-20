@@ -1,0 +1,3 @@
+$kind: collection
+description: Run this folder first when you send single requests. It uses the email saved by Register.
+order: 2000

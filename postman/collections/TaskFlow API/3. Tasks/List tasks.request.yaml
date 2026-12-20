@@ -1,0 +1,10 @@
+$kind: http-request
+url: "{{baseUrl}}/api/tasks"
+method: GET
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Status is 200', () => pm.response.to.have.status(200));
+      pm.test('Contains the new task', () => pm.expect(pm.response.json().tasks.map((task) => task.id)).to.include(pm.collectionVariables.get('taskId')));
+    language: text/javascript
+order: 2000

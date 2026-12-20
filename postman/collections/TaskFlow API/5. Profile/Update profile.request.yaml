@@ -1,0 +1,17 @@
+$kind: http-request
+url: "{{baseUrl}}/api/auth/me"
+method: PATCH
+body:
+  type: text
+  content: |-
+    {
+      "name": "Renamed Tester",
+      "theme": "dark"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Status is 200', () => pm.response.to.have.status(200));
+      pm.test('Returns the changes', () => pm.expect(pm.response.json().user).to.include({ name: 'Renamed Tester', theme: 'dark' }));
+    language: text/javascript
+order: 1000

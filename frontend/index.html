@@ -1,0 +1,365 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="TaskFlow keeps your tasks and projects in one calm place." />
+    <meta name="color-scheme" content="light dark" />
+    <title>TaskFlow</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/css/styles.css" />
+    <script type="module" src="/js/app.js"></script>
+  </head>
+  <body>
+    <svg hidden>
+      <symbol id="i-inbox" viewBox="0 0 24 24"><path d="M4 13l3-8h10l3 8v6H4zM4 13h5l1 3h4l1-3h5" /></symbol>
+      <symbol id="i-today" viewBox="0 0 24 24"><path d="M5 6h14v14H5zM5 10h14M9 3v4M15 3v4M10 15h4" /></symbol>
+      <symbol id="i-upcoming" viewBox="0 0 24 24"><path d="M5 6h14v14H5zM5 10h14M9 3v4M15 3v4M10 13l3 2-3 2" /></symbol>
+      <symbol id="i-overdue" viewBox="0 0 24 24"><path d="M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16M12 8v4.500M12 15.500v.1" /></symbol>
+      <symbol id="i-all" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6h1M4 12h1M4 18h1" /></symbol>
+      <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></symbol>
+      <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16" /></symbol>
+      <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" /></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24"><path d="M6 12.500l4 4 8-9" /></symbol>
+      <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20l1-5L16 4l4 4L9 19z" /></symbol>
+      <symbol id="i-copy" viewBox="0 0 24 24"><path d="M9 9h10v11H9zM15 9V4H5v11h4" /></symbol>
+      <symbol id="i-trash" viewBox="0 0 24 24"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13M10.500 11v5M13.500 11v5" /></symbol>
+      <symbol id="i-repeat" viewBox="0 0 24 24"><path d="M5 11V7h13M15 4l3 3-3 3M19 13v4H6M9 14l-3 3 3 3" /></symbol>
+      <symbol id="i-flag" viewBox="0 0 24 24"><path d="M6 21V4h11l-2 4 2 4H6" /></symbol>
+      <symbol id="i-theme" viewBox="0 0 24 24"><path d="M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16M12 4v16M12 8h6M12 12h8M12 16h6" /></symbol>
+      <symbol id="i-logout" viewBox="0 0 24 24"><path d="M14 4H5v16h9M10 12h10M17 8l4 4-4 4" /></symbol>
+    </svg>
+
+    <div id="loading" class="center-screen">
+      <p class="spinner" role="status">Loading TaskFlow…</p>
+    </div>
+
+    <div id="fatal" class="center-screen" hidden>
+      <div class="card" role="alert">
+        <h1>TaskFlow could not load</h1>
+        <p id="fatal-message"></p>
+        <button type="button" class="primary" id="fatal-retry">Try again</button>
+      </div>
+    </div>
+
+    <!-- Signed out -->
+    <main id="auth" class="center-screen" hidden>
+      <div class="card">
+        <p class="brand"><img src="/favicon.svg" alt="" width="28" height="28" /> TaskFlow</p>
+
+        <form id="login-form">
+          <h1>Log in</h1>
+          <p class="form-error" role="alert" hidden></p>
+          <div class="field">
+            <label for="login-email">Email</label>
+            <input id="login-email" name="email" type="email" autocomplete="username" required />
+          </div>
+          <div class="field">
+            <label for="login-password">Password</label>
+            <input id="login-password" name="password" type="password" autocomplete="current-password" required />
+          </div>
+          <button class="primary wide">Log in</button>
+          <p class="switch">New here? <button type="button" class="link" data-auth="register">Create an account</button></p>
+        </form>
+
+        <form id="register-form" hidden>
+          <h1>Create your account</h1>
+          <p class="form-error" role="alert" hidden></p>
+          <div class="field">
+            <label for="register-name">Display name</label>
+            <input id="register-name" name="name" autocomplete="name" maxlength="50" required />
+          </div>
+          <div class="field">
+            <label for="register-email">Email</label>
+            <input id="register-email" name="email" type="email" autocomplete="username" required />
+          </div>
+          <div class="field">
+            <label for="register-password">Password <small>at least 8 characters</small></label>
+            <input id="register-password" name="password" type="password" autocomplete="new-password" minlength="8" required />
+          </div>
+          <div class="field">
+            <label for="register-confirm">Confirm password</label>
+            <input id="register-confirm" name="confirmPassword" type="password" autocomplete="new-password" required />
+          </div>
+          <button class="primary wide">Create account</button>
+          <p class="switch">Already registered? <button type="button" class="link" data-auth="login">Log in</button></p>
+        </form>
+      </div>
+    </main>
+
+    <!-- Signed in -->
+    <div id="app" hidden>
+      <button type="button" class="primary" id="skip-link">Skip to content</button>
+      <header class="topbar">
+        <button type="button" class="icon" id="menu-button" aria-label="Open navigation" aria-expanded="false" aria-controls="sidebar">
+          <svg aria-hidden="true"><use href="#i-menu" /></svg>
+        </button>
+        <span class="brand">TaskFlow</span>
+        <button type="button" class="icon accent" data-add-task aria-label="Add task">
+          <svg aria-hidden="true"><use href="#i-plus" /></svg>
+        </button>
+      </header>
+
+      <div id="drawer-backdrop"></div>
+      <aside id="sidebar" aria-label="Sidebar">
+        <div class="sidebar-head">
+          <p class="brand"><img src="/favicon.svg" alt="" width="24" height="24" /> TaskFlow</p>
+          <button type="button" class="icon" id="drawer-close" aria-label="Close navigation">
+            <svg aria-hidden="true"><use href="#i-close" /></svg>
+          </button>
+        </div>
+        <button type="button" class="primary wide" data-add-task>
+          <svg aria-hidden="true"><use href="#i-plus" /></svg> Add task
+        </button>
+        <nav aria-label="Main">
+          <ul>
+            <li><a href="#/inbox"><svg aria-hidden="true"><use href="#i-inbox" /></svg>Inbox</a></li>
+            <li><a href="#/today"><svg aria-hidden="true"><use href="#i-today" /></svg>Today</a></li>
+            <li><a href="#/upcoming"><svg aria-hidden="true"><use href="#i-upcoming" /></svg>Upcoming</a></li>
+            <li><a href="#/overdue"><svg aria-hidden="true"><use href="#i-overdue" /></svg>Overdue</a></li>
+            <li><a href="#/all"><svg aria-hidden="true"><use href="#i-all" /></svg>All tasks</a></li>
+          </ul>
+          <div class="nav-heading">
+            <h2>Projects</h2>
+            <button type="button" class="icon" id="add-project" aria-label="Add project">
+              <svg aria-hidden="true"><use href="#i-plus" /></svg>
+            </button>
+          </div>
+          <ul id="project-nav"></ul>
+          <p id="no-projects" class="muted">Group related tasks by adding a project.</p>
+        </nav>
+        <div class="account">
+          <a href="#/profile" id="profile-link">
+            <span class="avatar" data-initials aria-hidden="true"></span>
+            <span data-user-name></span>
+            <span class="sr-only">, edit profile</span>
+          </a>
+          <button type="button" class="icon" id="theme-toggle" aria-label="Toggle dark mode" title="Toggle dark mode">
+            <svg aria-hidden="true"><use href="#i-theme" /></svg>
+          </button>
+          <button type="button" class="icon" id="logout" aria-label="Log out" title="Log out">
+            <svg aria-hidden="true"><use href="#i-logout" /></svg>
+          </button>
+        </div>
+      </aside>
+
+      <main id="main">
+        <section id="tasks-screen" aria-labelledby="view-title">
+          <header class="view-head">
+            <h1 id="view-title" tabindex="-1"></h1>
+            <div id="project-actions" hidden>
+              <button type="button" id="edit-project">Edit project</button>
+              <button type="button" class="danger" id="delete-project">Delete project</button>
+            </div>
+          </header>
+
+          <div class="tools">
+            <input id="search" type="search" maxlength="100" aria-label="Search titles and descriptions" placeholder="Search this view" />
+            <label class="inline">Sort by
+              <select id="sort">
+                <option value="createdAt">Newest</option>
+                <option value="dueDate">Due date</option>
+                <option value="priority">Priority</option>
+              </select>
+            </label>
+            <button type="button" id="select-mode" aria-pressed="false">Select</button>
+          </div>
+
+          <div class="filter-row">
+            <fieldset class="segments" id="status-filter">
+              <legend class="sr-only">Show</legend>
+              <label><input type="radio" name="status" value="" checked /><span>All <b data-count="total"></b></span></label>
+              <label><input type="radio" name="status" value="false" /><span>Pending <b data-count="pending"></b></span></label>
+              <label><input type="radio" name="status" value="true" /><span>Completed <b data-count="completed"></b></span></label>
+            </fieldset>
+          </div>
+
+          <div id="bulk-bar" role="group" aria-label="Actions for selected tasks" hidden>
+            <label class="inline"><input type="checkbox" id="select-all" /> Select all</label>
+            <span id="selected-count" role="status"></span>
+            <button type="button" data-bulk="complete">Complete</button>
+            <button type="button" data-bulk="reopen">Reopen</button>
+            <button type="button" class="danger" data-bulk="delete">Delete</button>
+          </div>
+
+          <div id="list-error" class="message" role="alert" hidden>
+            <p></p>
+            <button type="button" id="list-retry">Try again</button>
+          </div>
+          <p id="list-loading" class="sr-only" role="status"></p>
+          <div id="task-skeletons" class="task-grid" aria-hidden="true" hidden>
+            <div class="task skeleton"><i></i><i></i><i></i><i></i></div>
+            <div class="task skeleton"><i></i><i></i><i></i><i></i></div>
+            <div class="task skeleton"><i></i><i></i><i></i><i></i></div>
+            <div class="task skeleton"><i></i><i></i><i></i><i></i></div>
+            <div class="task skeleton"><i></i><i></i><i></i><i></i></div>
+            <div class="task skeleton"><i></i><i></i><i></i><i></i></div>
+          </div>
+          <ul id="task-list" class="task-grid" aria-labelledby="view-title"></ul>
+          <div id="empty" class="message" hidden>
+            <p id="empty-text"></p>
+            <button type="button" data-add-task>Add a task</button>
+          </div>
+        </section>
+
+        <section id="profile-screen" aria-labelledby="profile-title" hidden>
+          <header class="view-head">
+            <h1 id="profile-title" tabindex="-1">Edit profile</h1>
+            <span class="avatar large" data-initials aria-hidden="true"></span>
+          </header>
+
+          <form id="profile-form" class="panel">
+            <h2>Your details</h2>
+            <p class="form-error" role="alert" hidden></p>
+            <div class="field">
+              <label for="profile-name">Display name</label>
+              <input id="profile-name" name="name" autocomplete="name" maxlength="50" required />
+            </div>
+            <div class="field">
+              <label for="profile-email">Email</label>
+              <input id="profile-email" name="email" type="email" autocomplete="username" required />
+            </div>
+            <div class="field" id="email-password" hidden>
+              <label for="profile-password">Current password <small>needed to change your email</small></label>
+              <input id="profile-password" name="currentPassword" type="password" autocomplete="current-password" />
+            </div>
+            <button class="primary">Save details</button>
+          </form>
+
+          <div class="panel">
+            <fieldset class="segments" id="theme">
+              <legend>Theme</legend>
+              <label><input type="radio" name="theme" value="light" /><span>Light</span></label>
+              <label><input type="radio" name="theme" value="dark" /><span>Dark</span></label>
+              <label><input type="radio" name="theme" value="system" /><span>System</span></label>
+            </fieldset>
+          </div>
+
+          <form id="password-form" class="panel">
+            <h2>Change password</h2>
+            <p class="muted">Other devices will be logged out.</p>
+            <p class="form-error" role="alert" hidden></p>
+            <input type="text" name="username" autocomplete="username" hidden />
+            <div class="field">
+              <label for="current-password">Current password</label>
+              <input id="current-password" name="currentPassword" type="password" autocomplete="current-password" required />
+            </div>
+            <div class="field">
+              <label for="new-password">New password <small>at least 8 characters</small></label>
+              <input id="new-password" name="password" type="password" autocomplete="new-password" minlength="8" required />
+            </div>
+            <div class="field">
+              <label for="confirm-password">Confirm new password</label>
+              <input id="confirm-password" name="confirmPassword" type="password" autocomplete="new-password" required />
+            </div>
+            <button class="primary">Change password</button>
+          </form>
+        </section>
+      </main>
+    </div>
+
+    <!-- Task details and editor -->
+    <dialog id="task-dialog" aria-labelledby="task-dialog-title">
+      <form id="task-form">
+        <header class="dialog-head">
+          <h2 id="task-dialog-title"></h2>
+          <button type="button" class="icon" data-close aria-label="Close">
+            <svg aria-hidden="true"><use href="#i-close" /></svg>
+          </button>
+        </header>
+        <div class="dialog-body">
+          <p class="form-error" role="alert" hidden></p>
+          <div class="field">
+            <label for="task-title">Title <small>required</small></label>
+            <input id="task-title" name="title" maxlength="100" autocomplete="off" required autofocus />
+          </div>
+          <div class="field" id="completed-field">
+            <label class="inline"><input type="checkbox" name="isCompleted" /> Completed</label>
+          </div>
+          <div class="field">
+            <label for="task-description">Description</label>
+            <textarea id="task-description" name="description" rows="3" maxlength="5000"></textarea>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="task-due">Due date</label>
+              <input id="task-due" name="dueDate" type="date" min="1900-01-01" max="9999-12-31" />
+            </div>
+            <div class="field">
+              <label for="task-repeat">Repeat</label>
+              <select id="task-repeat" name="repeat">
+                <option value="none">Never</option>
+                <option value="daily">Daily</option>
+                <option value="weekly">Weekly</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="task-priority">Priority</label>
+              <select id="task-priority" name="priority">
+                <option value="4">None</option>
+                <option value="3">Low</option>
+                <option value="2">Medium</option>
+                <option value="1">High</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="task-project">Project</label>
+              <select id="task-project" name="projectId"></select>
+            </div>
+          </div>
+          <div class="field">
+            <label for="task-tags">Tags <small>separated by commas</small></label>
+            <input id="task-tags" name="tags" autocomplete="off" />
+          </div>
+          <fieldset class="field">
+            <legend>Checklist</legend>
+            <ul id="checklist"></ul>
+            <button type="button" id="add-checklist-item"><svg aria-hidden="true"><use href="#i-plus" /></svg> Add item</button>
+          </fieldset>
+        </div>
+        <footer class="dialog-foot">
+          <button type="button" data-close>Cancel</button>
+          <button class="primary" id="task-submit"></button>
+        </footer>
+      </form>
+    </dialog>
+
+    <dialog id="project-dialog" class="small" aria-labelledby="project-dialog-title">
+      <form id="project-form">
+        <header class="dialog-head"><h2 id="project-dialog-title"></h2></header>
+        <div class="dialog-body">
+          <p class="form-error" role="alert" hidden></p>
+          <div class="field">
+            <label for="project-name">Name</label>
+            <input id="project-name" name="name" maxlength="50" autocomplete="off" required autofocus />
+          </div>
+          <div class="field">
+            <label for="project-color">Color</label>
+            <input id="project-color" name="color" type="color" />
+          </div>
+        </div>
+        <footer class="dialog-foot">
+          <button type="button" data-close>Cancel</button>
+          <button class="primary">Save project</button>
+        </footer>
+      </form>
+    </dialog>
+
+    <dialog id="confirm-dialog" class="small" role="alertdialog" aria-labelledby="confirm-title" aria-describedby="confirm-text">
+      <form id="confirm-form">
+        <header class="dialog-head"><h2 id="confirm-title"></h2></header>
+        <div class="dialog-body">
+          <p id="confirm-text"></p>
+          <p class="form-error" role="alert" hidden></p>
+        </div>
+        <footer class="dialog-foot">
+          <button type="button" data-close autofocus>Cancel</button>
+          <button class="primary danger" id="confirm-submit"></button>
+        </footer>
+      </form>
+    </dialog>
+
+    <div id="toasts" role="status"></div>
+    <noscript>TaskFlow needs JavaScript to run.</noscript>
+  </body>
+</html>

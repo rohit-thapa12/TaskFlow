@@ -1,0 +1,22 @@
+$kind: http-request
+url: "{{baseUrl}}/api/auth/register"
+method: POST
+body:
+  type: text
+  content: |-
+    {
+      "name": "Postman Tester",
+      "email": "{{email}}",
+      "password": "{{password}}",
+      "confirmPassword": "{{password}}"
+    }
+scripts:
+  - type: beforeRequest
+    code: pm.collectionVariables.set('email', `postman-${Date.now()}@example.com`);
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test('Status is 201', () => pm.response.to.have.status(201));
+      pm.test('No password data is returned', () => pm.expect(pm.response.text()).not.to.match(/hash/i));
+    language: text/javascript
+order: 2000

@@ -1,0 +1,27 @@
+$kind: http-request
+url: "{{baseUrl}}/api/tasks"
+method: POST
+body:
+  type: text
+  content: |-
+    {
+      "title": "Finish the assignment",
+      "description": "API and user interface",
+      "dueDate": "2030-01-15",
+      "priority": 1,
+      "tags": ["school"],
+      "projectId": "{{projectId}}",
+      "checklist": [{ "text": "Write tests" }, { "text": "Record demo" }]
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Status is 201', () => pm.response.to.have.status(201));
+      const task = pm.response.json();
+      pm.collectionVariables.set('taskId', task.id);
+      pm.test('Starts unfinished with the same due date', () => {
+        pm.expect(task.isCompleted).to.equal(false);
+        pm.expect(task.dueDate).to.equal('2030-01-15');
+      });
+    language: text/javascript
+order: 1000

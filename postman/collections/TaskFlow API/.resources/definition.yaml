@@ -1,0 +1,23 @@
+$kind: collection
+description: Run the folders in order. Collection scripts store the JWT from each login and send it as a Bearer token with every request. Register creates a new test account each time.
+variables:
+  baseUrl: http://localhost:4000
+  email: ""
+  password: postman-test-1
+  token: ""
+  taskId: ""
+  projectId: ""
+scripts:
+  - type: http:beforeRequest
+    code: |-
+      pm.request.headers.upsert({ key: 'Content-Type', value: 'application/json' });
+      pm.request.headers.upsert({ key: 'Authorization', value: `Bearer ${pm.collectionVariables.get('token')}` });
+    language: text/javascript
+  - type: http:afterResponse
+    code: |-
+      // Registering, logging in and changing the password return a new token.
+      if ((pm.response.headers.get('Content-Type') || '').includes('json')) {
+        const { token } = pm.response.json();
+        if (token) pm.collectionVariables.set('token', token);
+      }
+    language: text/javascript

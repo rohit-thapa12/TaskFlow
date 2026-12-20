@@ -1,0 +1,17 @@
+$kind: http-request
+url: "{{baseUrl}}/api/projects"
+method: POST
+body:
+  type: text
+  content: |-
+    {
+      "name": "University",
+      "color": "#4f6bed"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Status is 201', () => pm.response.to.have.status(201));
+      pm.collectionVariables.set('projectId', pm.response.json().id);
+    language: text/javascript
+order: 1000
